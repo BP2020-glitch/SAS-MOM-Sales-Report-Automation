@@ -1,0 +1,21 @@
+{
+  "_captured_at": "2026-12-24T17:05:22.916088Z",
+  "_captured_run_id": "r_72cc67a0d47b4346a553f953df9c2f84",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set BI.SAS_BI has 80 observations and 7 variables.",
+    "NOTE: The data set BI.AGE_RANGE6 has 16 observations and 9 variables.",
+    "NOTE: The data set BI.AGE_RANGE7 has 16 observations and 13 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": [
+      "Style SASWEB not found; ODS PDF uses its default style instead."
+    ]
+  }
+}

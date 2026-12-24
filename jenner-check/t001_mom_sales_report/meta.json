@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_mom_sales_report",
+  "source_file": "MOM Sales Report Automation.sas",
+  "source_blob_sha": "240874960cfa88749caab8e166a5f85517ae9e81",
+  "source_commit": "b1a97aff2b5ce505948a56763ad6e2323d90bd29",
+  "notes": "Report pipeline from sas_bi through age_range7 and PROC REPORT run as written; libname/ODS PDF paths made relative, 80 sample rows supplied in autoexec for bi.sas_bi."
+}
