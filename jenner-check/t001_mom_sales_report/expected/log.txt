@@ -1,0 +1,202 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample stand-in for bi.sas_bi (columns the script reads) */
+5          libname BI ".";
+NOTE: Libref BI was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_72cc67a0d47b4346a553f953df9c2f84
+6          data bi.sas_bi;
+7          informat date_of_birth buy_date yymmdd10.;
+8          format date_of_birth buy_date date9.;
+9          input cust_id $ date_of_birth year_old prov $ channel $ buy_date buy_amount;
+10         datalines;
+91         ;
+92         run;
+
+NOTE: The data set BI.SAS_BI has 80 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+93
+94         /***MOM Sales Report***/
+95         libname BI ".";
+NOTE: Libref BI was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_72cc67a0d47b4346a553f953df9c2f84
+96
+97         title;
+98         proc sql;
+99         select count(distinct cust_id)
+100        from bi.sas_bi;
+101        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+102
+103        proc freq data=bi.sas_bi;
+104        tables 	year_old ;
+105        run;
+NOTE: There were 80 observations read from the data set BI.SAS_BI.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+106
+107        data bi.age_range(drop=cust_id date_of_birth year_old);
+108        length age_range $ 10;
+109        set bi.sas_bi;
+110        if 8<=  year_old <=	18 then age_range='8-18';
+111        else if 19<=  year_old <= 30 then age_range='19-30';
+112        else if 31<=  year_old <= 45 then age_range='31-45';
+113        else  age_range='46-63';
+114        run;
+
+NOTE: There were 80 observations read from the data set BI.SAS_BI.
+NOTE: The data set BI.AGE_RANGE has 80 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+115
+116        proc sort data=	bi.age_range out=bi.age_range1;;
+117        by age_range prov channel descending buy_date;
+118        run;
+NOTE: There were 80 observations read from the data set BI.AGE_RANGE.
+NOTE: The data set BI.AGE_RANGE1 has 80 observations and 5 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+119
+120        data bi.age_range2;
+121        set bi.age_range1;
+122        where substr(put(buy_date,date9.),6)='2012';
+123        run;
+
+NOTE: There were 80 observations read from the data set BI.AGE_RANGE1.
+      WHERE SUBSTR(PUT(buy_date, DATE9.), 6)='2012';
+NOTE: The data set BI.AGE_RANGE2 has 80 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+124
+125        data  bi.age_range3(drop=buy_date) ;
+126        set bi.age_range2;
+127        month= month(buy_date)	;
+128        run;
+
+NOTE: There were 80 observations read from the data set BI.AGE_RANGE2.
+NOTE: The data set BI.AGE_RANGE3 has 80 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+129
+130        proc sql;
+131        create table bi.age_range4 as
+132        select age_range, prov, channel, month , sum(buy_amount)as revenue
+133        from bi.age_range3
+134        group by age_range, prov, channel, month;
+NOTE: Table BI.AGE_RANGE4 created, with 80 rows and 5 columns.
+135        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+136
+137        proc sort data=bi.age_range4 out=bi.age_range5;
+138        by age_range prov channel;
+139        run;
+NOTE: There were 80 observations read from the data set BI.AGE_RANGE4.
+NOTE: The data set BI.AGE_RANGE5 has 80 observations and 5 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+140
+141        proc transpose data=bi.age_range5 out=bi.age_range6 prefix=month;
+142        by age_range prov  channel;
+143        id month;
+144        var revenue	;
+145        run;
+NOTE: The data set BI.AGE_RANGE6 has 16 observations and 9 variables.
+NOTE: PROCEDURE TRANSPOSE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+146
+147        DATA bi.age_range7;
+148        set bi.age_range6 ;
+149        MOM_FebToJan=(Month2-Month1)/month1;
+150        format MOM_FebToJan PERCENT7.2;
+151
+152        MOM_MarToFeb=(Month3-Month2)/month2;
+153        format MOM_MarToFeb PERCENT7.2;
+154
+155        MOM_AprToMar=(Month4-Month3)/month3;
+156        format MOM_AprToMar PERCENT7.2;
+157
+158        MOM_MayToApr=(Month5-Month4)/month4;
+159        format MOM_MayToApr PERCENT7.2;
+160        RUN ;
+
+NOTE: There were 16 observations read from the data set BI.AGE_RANGE6.
+NOTE: The data set BI.AGE_RANGE7 has 16 observations and 13 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+161
+162
+163        ods listing close;
+164        ods pdf file="./sales_report.pdf" style=sasweb;
+WARNING: Style SASWEB not found; ODS PDF uses its default style instead.
+165        goptions reset=all device=ActiveX xpixels= 450  ypixels= 450 ;
+NOTE: GOPTIONS reset to defaults (RESET=ALL).
+NOTE: GOPTIONS XPIXELS=450.
+NOTE: GOPTIONS YPIXELS=450.
+NOTE: GOPTIONS DEVICE=ACTIVEX.
+166        title h=15pt f=swiss "MOM Sales Report Automation"  ;
+167        proc report data=bi.age_range7 nowd split="/";
+168        column age_range prov channel month1 month2 month3 month4 month5  MOM_FebToJan;
+169        define age_range/"Age Range" left ;
+170        define prov/"Province" left ;
+171        define channel/"Channel" left;
+172        define month1/"Jan" left ;
+173        define month2/"Feb" center ;
+174        define month3/"Mar" center ;
+175        define month4/"Apr" center ;
+176        define month5/"May" center ;
+177        define MOM_FebToJan/"MOM_FebToJan" right   format=percent11.2 ;
+178        define MOM_MarToFeb/"MOM_MarToFeb" right   format=percent11.2 ;
+179        define MOM_AprToMar/"MOM_AprToMar" right   format=percent11.2 ;
+180        define MOM_MayToApr/"MOM_MayToApr" right   format=percent11.2 ;
+181        run;
+
+NOTE: There were 16 observations read from the data set BI.AGE_RANGE7.
+NOTE: PROCEDURE REPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+182        quit;
+183        ods pdf close;
+NOTE: ODS PDF: rendering images at 150 DPI.
+NOTE: ODS PDF: wrote report to /tmp/work/r_72cc67a0d47b4346a553f953df9c2f84/sales_report.pdf.
+184        ods listing;
